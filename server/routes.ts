@@ -5,7 +5,6 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
-import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 
@@ -50,62 +49,6 @@ export async function registerRoutes(
         });
       }
       throw err;
-    }
-  });
-
-  // Stripe Routes
-  app.get('/api/stripe/config', async (req, res) => {
-    try {
-      const publishableKey = await getStripePublishableKey();
-      res.json({ publishableKey });
-    } catch (error) {
-      res.status(500).json({ message: 'Stripe not configured' });
-    }
-  });
-
-  app.post('/api/checkout', async (req, res) => {
-    try {
-      const { partId } = req.body;
-      
-      if (!partId) {
-        return res.status(400).json({ message: 'Part ID is required' });
-      }
-
-      const part = await storage.getPart(Number(partId));
-      if (!part) {
-        return res.status(404).json({ message: 'Part not found' });
-      }
-
-      const stripe = await getUncachableStripeClient();
-      
-      const session = await stripe.checkout.sessions.create({
-        payment_method_types: ['card'],
-        line_items: [
-          {
-            price_data: {
-              currency: 'usd',
-              product_data: {
-                name: part.title,
-                description: part.description,
-                images: part.imageUrl.startsWith('http') ? [part.imageUrl] : [],
-              },
-              unit_amount: part.price,
-            },
-            quantity: 1,
-          },
-        ],
-        mode: 'payment',
-        success_url: `${req.protocol}://${req.get('host')}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${req.protocol}://${req.get('host')}/part/${partId}`,
-        metadata: {
-          partId: String(partId),
-        },
-      });
-
-      res.json({ url: session.url });
-    } catch (error: any) {
-      console.error('Checkout error:', error);
-      res.status(500).json({ message: error.message || 'Failed to create checkout session' });
     }
   });
 
