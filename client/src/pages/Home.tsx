@@ -119,7 +119,7 @@ export default function Home() {
       </div>
 
       {/* Main Content */}
-      <main className="flex-grow container mx-auto px-4 py-16">
+      <main id="inventory" className="flex-grow container mx-auto px-4 py-16 scroll-mt-20">
         <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
           <h2 className="text-3xl font-display font-bold text-foreground">
             Available Parts
