@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useAdmin } from "@/hooks/use-admin";
 import { User, LogOut, PlusCircle, Phone } from "lucide-react";
 import {
   DropdownMenu,
@@ -12,6 +13,7 @@ import logoUrl from "@assets/Screenshot_2026-01-10_at_2.18.12_PM_1768072695175.p
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const { isAdmin } = useAdmin();
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -41,12 +43,14 @@ export function Navbar() {
           
           {user ? (
             <div className="flex items-center gap-2 sm:gap-4">
-              <Link href="/sell">
-                <Button className="gap-2 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all" data-testid="button-add-part">
-                  <PlusCircle className="w-4 h-4" />
-                  <span className="hidden sm:inline">Add Part</span>
-                </Button>
-              </Link>
+              {isAdmin && (
+                <Link href="/sell">
+                  <Button className="gap-2 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all" data-testid="button-add-part">
+                    <PlusCircle className="w-4 h-4" />
+                    <span className="hidden sm:inline">Add Part</span>
+                  </Button>
+                </Link>
+              )}
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

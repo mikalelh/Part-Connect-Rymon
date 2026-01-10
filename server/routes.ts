@@ -33,7 +33,31 @@ export async function registerRoutes(
     res.json(part);
   });
 
-  app.post(api.parts.create.path, isAuthenticated, async (req, res) => {
+  const isAdmin = (req: any, res: any, next: any) => {
+    const user = req.user as any;
+    const adminEmail = process.env.ADMIN_EMAIL;
+    
+    if (!adminEmail) {
+      return next();
+    }
+    
+    const userEmail = user?.claims?.email;
+    if (userEmail && userEmail.toLowerCase() === adminEmail.toLowerCase()) {
+      return next();
+    }
+    
+    return res.status(403).json({ message: 'Only the shop owner can add parts' });
+  };
+
+  app.get('/api/auth/admin-status', isAuthenticated, (req, res) => {
+    const user = req.user as any;
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const userEmail = user?.claims?.email;
+    const isAdminUser = !adminEmail || (userEmail && userEmail.toLowerCase() === adminEmail.toLowerCase());
+    res.json({ isAdmin: isAdminUser });
+  });
+
+  app.post(api.parts.create.path, isAuthenticated, isAdmin, async (req, res) => {
     try {
       const input = api.parts.create.input.parse(req.body);
       const user = req.user as any;

@@ -33,5 +33,11 @@ export const insertPartSchema = createInsertSchema(parts).omit({
   sellerId: true
 });
 
+export const insertPartWithSellerSchema = createInsertSchema(parts).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type Part = typeof parts.$inferSelect;
 export type InsertPart = z.infer<typeof insertPartSchema>;
+export type InsertPartWithSeller = z.infer<typeof insertPartWithSellerSchema>;

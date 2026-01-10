@@ -103,12 +103,12 @@ export default function Home() {
           >
             <div className="relative w-full">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-5 w-5 text-muted-foreground" />
+                <Search className="h-5 w-5 text-white" />
               </div>
               <Input
                 type="text"
                 placeholder="Search our inventory..."
-                className="pl-10 h-14 rounded-xl text-lg bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:bg-white/20 transition-all backdrop-blur-sm"
+                className="pl-10 h-14 rounded-xl text-lg bg-white/10 border-white/20 text-white placeholder:text-white/60 focus:bg-white/20 transition-all backdrop-blur-sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 data-testid="input-search"

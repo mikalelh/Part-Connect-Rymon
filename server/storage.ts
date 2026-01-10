@@ -1,11 +1,11 @@
-import { parts, type Part, type InsertPart } from "@shared/schema";
+import { parts, type Part, type InsertPartWithSeller } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   getParts(): Promise<Part[]>;
   getPart(id: number): Promise<Part | undefined>;
-  createPart(part: InsertPart): Promise<Part>;
+  createPart(part: InsertPartWithSeller): Promise<Part>;
   getUserParts(userId: string): Promise<Part[]>;
 }
 
@@ -19,7 +19,7 @@ export class DatabaseStorage implements IStorage {
     return part;
   }
 
-  async createPart(insertPart: InsertPart): Promise<Part> {
+  async createPart(insertPart: InsertPartWithSeller): Promise<Part> {
     const [part] = await db.insert(parts).values(insertPart).returning();
     return part;
   }
