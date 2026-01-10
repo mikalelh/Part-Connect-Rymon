@@ -78,7 +78,7 @@ export default function PartDetails() {
                 </Badge>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
                   <Tag className="w-3 h-3" />
-                  Stock #: {part.id}
+                  Part #{part.id}
                 </span>
               </div>
               

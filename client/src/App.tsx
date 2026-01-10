@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
+import Inventory from "@/pages/Inventory";
 import PartDetails from "@/pages/PartDetails";
 import SellPart from "@/pages/SellPart";
 
@@ -12,6 +13,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/inventory" component={Inventory} />
       <Route path="/part/:id" component={PartDetails} />
       <Route path="/sell" component={SellPart} />
       <Route component={NotFound} />

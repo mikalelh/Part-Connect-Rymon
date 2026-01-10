@@ -37,21 +37,9 @@ export function Navbar() {
             519-694-9773
           </a>
           
-          <a 
-            href="/#inventory" 
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden lg:block"
-            onClick={(e) => {
-              e.preventDefault();
-              const el = document.getElementById('inventory');
-              if (el) {
-                el.scrollIntoView({ behavior: 'smooth' });
-              } else {
-                window.location.href = '/#inventory';
-              }
-            }}
-          >
+          <Link href="/inventory" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden lg:block">
             Inventory
-          </a>
+          </Link>
           
           {user ? (
             <div className="flex items-center gap-2 sm:gap-4">
