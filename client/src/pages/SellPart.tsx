@@ -25,18 +25,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Loader2, DollarSign, Image as ImageIcon } from "lucide-react";
-import { useEffect } from "react";
+import { Loader2, DollarSign, Upload, X, CheckCircle2 } from "lucide-react";
+import { useEffect, useState, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-// Frontend validation schema
-// We convert price to string for input handling, then parse to cents for API
 const formSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),
   description: z.string().min(20, "Please provide a detailed description (min 20 chars)"),
   price: z.coerce.number().min(1, "Price must be at least $1"),
   condition: z.enum(["new", "used", "refurbished"]),
-  imageUrl: z.string().url("Please enter a valid image URL"),
+  imageUrl: z.string().min(1, "Please upload an image"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -46,6 +44,9 @@ export default function SellPart() {
   const [, setLocation] = useLocation();
   const createPart = useCreatePart();
   const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -69,6 +70,100 @@ export default function SellPart() {
     }
   }, [user, authLoading, setLocation, toast]);
 
+  const handleFileUpload = useCallback(async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file",
+        description: "Please upload an image file (JPG, PNG, etc.)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    
+    try {
+      const response = await fetch("/api/uploads/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to get upload URL");
+      }
+
+      const { uploadURL, objectPath } = await response.json();
+
+      await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+
+      const imageUrl = objectPath;
+      setUploadedImageUrl(imageUrl);
+      form.setValue("imageUrl", imageUrl);
+      
+      toast({
+        title: "Image uploaded!",
+        description: "Your image has been uploaded successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Could not upload image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  }, [form, toast]);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragActive(false);
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFileUpload(file);
+    }
+  }, [handleFileUpload]);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragActive(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragActive(false);
+  }, []);
+
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileUpload(file);
+    }
+  }, [handleFileUpload]);
+
+  const removeImage = useCallback(() => {
+    setUploadedImageUrl(null);
+    form.setValue("imageUrl", "");
+  }, [form]);
+
   if (authLoading || !user) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -78,7 +173,6 @@ export default function SellPart() {
   }
 
   const onSubmit = (values: FormValues) => {
-    // Convert dollars to cents
     const priceInCents = Math.round(values.price * 100);
 
     createPart.mutate(
@@ -128,7 +222,12 @@ export default function SellPart() {
                     <FormItem>
                       <FormLabel className="font-semibold text-base">Part Title</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Garrett GT35 Turbocharger" className="h-12 text-lg" {...field} />
+                        <Input 
+                          placeholder="e.g. Garrett GT35 Turbocharger" 
+                          className="h-12 text-lg" 
+                          data-testid="input-title"
+                          {...field} 
+                        />
                       </FormControl>
                       <FormDescription>Include brand and model if possible.</FormDescription>
                       <FormMessage />
@@ -150,6 +249,7 @@ export default function SellPart() {
                               type="number" 
                               placeholder="0.00" 
                               className="pl-10 h-12 text-lg font-mono" 
+                              data-testid="input-price"
                               {...field} 
                             />
                           </div>
@@ -167,7 +267,7 @@ export default function SellPart() {
                         <FormLabel className="font-semibold text-base">Condition</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger className="h-12 text-lg">
+                            <SelectTrigger className="h-12 text-lg" data-testid="select-condition">
                               <SelectValue placeholder="Select condition" />
                             </SelectTrigger>
                           </FormControl>
@@ -186,20 +286,78 @@ export default function SellPart() {
                 <FormField
                   control={form.control}
                   name="imageUrl"
-                  render={({ field }) => (
+                  render={() => (
                     <FormItem>
-                      <FormLabel className="font-semibold text-base">Image URL</FormLabel>
+                      <FormLabel className="font-semibold text-base">Part Photo</FormLabel>
                       <FormControl>
-                        <div className="relative">
-                          <ImageIcon className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" />
-                          <Input 
-                            placeholder="https://..." 
-                            className="pl-10 h-12" 
-                            {...field} 
-                          />
+                        <div className="space-y-4">
+                          {!uploadedImageUrl ? (
+                            <div
+                              onDrop={handleDrop}
+                              onDragOver={handleDragOver}
+                              onDragLeave={handleDragLeave}
+                              className={`
+                                relative border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer
+                                ${dragActive 
+                                  ? "border-primary bg-primary/5" 
+                                  : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50"
+                                }
+                                ${isUploading ? "pointer-events-none opacity-50" : ""}
+                              `}
+                              data-testid="dropzone-image"
+                            >
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleFileInput}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                disabled={isUploading}
+                                data-testid="input-image-file"
+                              />
+                              {isUploading ? (
+                                <div className="flex flex-col items-center gap-3">
+                                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                                  <p className="text-muted-foreground">Uploading image...</p>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-center gap-3">
+                                  <Upload className="h-12 w-12 text-muted-foreground" />
+                                  <div>
+                                    <p className="text-lg font-medium">Drop your photo here</p>
+                                    <p className="text-muted-foreground">or click to browse</p>
+                                  </div>
+                                  <p className="text-sm text-muted-foreground">JPG, PNG up to 10MB</p>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="relative rounded-lg overflow-hidden border border-border">
+                              <img 
+                                src={uploadedImageUrl} 
+                                alt="Uploaded part" 
+                                className="w-full h-64 object-cover"
+                              />
+                              <div className="absolute top-2 right-2 flex gap-2">
+                                <div className="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
+                                  <CheckCircle2 className="h-4 w-4" />
+                                  Uploaded
+                                </div>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="destructive"
+                                  className="h-8 w-8"
+                                  onClick={removeImage}
+                                  data-testid="button-remove-image"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </FormControl>
-                      <FormDescription>Provide a direct link to a high-quality image.</FormDescription>
+                      <FormDescription>Take a clear photo of your part from a good angle.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -215,6 +373,7 @@ export default function SellPart() {
                         <Textarea 
                           placeholder="Describe the condition, compatibility, and any defects..." 
                           className="min-h-[150px] text-base resize-none" 
+                          data-testid="input-description"
                           {...field} 
                         />
                       </FormControl>
@@ -227,7 +386,8 @@ export default function SellPart() {
                   <Button 
                     type="submit" 
                     className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all"
-                    disabled={createPart.isPending}
+                    disabled={createPart.isPending || isUploading}
+                    data-testid="button-submit-part"
                   >
                     {createPart.isPending ? (
                       <>

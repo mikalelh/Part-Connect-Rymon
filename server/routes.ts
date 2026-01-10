@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 
@@ -14,6 +15,9 @@ export async function registerRoutes(
   // Setup Auth first
   await setupAuth(app);
   registerAuthRoutes(app);
+  
+  // Register object storage routes for image uploads
+  registerObjectStorageRoutes(app);
 
   // Parts Routes
   app.get(api.parts.list.path, async (req, res) => {
