@@ -1,6 +1,6 @@
 import { usePart } from "@/hooks/use-parts";
 import { Navbar } from "@/components/Navbar";
-import { Loader2, ArrowLeft, Phone, MapPin, Tag } from "lucide-react";
+import { Loader2, ArrowLeft, Phone, MapPin, Tag, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -75,6 +75,10 @@ export default function PartDetails() {
               <div className="flex items-center gap-3 mb-4 flex-wrap">
                 <Badge variant={part.condition === "new" ? "default" : "secondary"} className="text-sm px-3 py-1 capitalize">
                   {part.condition}
+                </Badge>
+                <Badge variant="outline" className="text-sm px-3 py-1">
+                  <Package className="w-3 h-3 mr-1" />
+                  {part.quantity ?? 1} in stock
                 </Badge>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
                   <Tag className="w-3 h-3" />

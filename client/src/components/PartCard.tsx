@@ -3,6 +3,7 @@ import { type Part } from "@shared/schema";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import { Package } from "lucide-react";
 
 interface PartCardProps {
   part: Part;
@@ -33,7 +34,14 @@ export function PartCard({ part }: PartCardProps) {
                   e.currentTarget.src = "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=800&auto=format&fit=crop&q=60"; // Fallback mechanic image
                 }}
               />
-              <div className="absolute top-3 right-3">
+              <div className="absolute top-3 right-3 flex gap-2">
+                <Badge 
+                  variant="outline"
+                  className="shadow-sm backdrop-blur-md bg-background/80"
+                >
+                  <Package className="w-3 h-3 mr-1" />
+                  {part.quantity ?? 1} in stock
+                </Badge>
                 <Badge 
                   variant={part.condition === "new" ? "default" : "secondary"}
                   className="capitalize shadow-sm backdrop-blur-md bg-opacity-90"

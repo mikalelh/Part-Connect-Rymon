@@ -34,6 +34,7 @@ const formSchema = z.object({
   description: z.string().min(20, "Please provide a detailed description (min 20 chars)"),
   price: z.coerce.number().min(1, "Price must be at least $1"),
   condition: z.enum(["new", "used", "refurbished"]),
+  quantity: z.coerce.number().min(1, "Quantity must be at least 1"),
   imageUrl: z.string().min(1, "Please upload an image"),
 });
 
@@ -55,6 +56,7 @@ export default function SellPart() {
       description: "",
       price: undefined,
       condition: "used",
+      quantity: 1,
       imageUrl: "",
     },
   });
@@ -235,7 +237,7 @@ export default function SellPart() {
                   )}
                 />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <FormField
                     control={form.control}
                     name="price"
@@ -253,6 +255,27 @@ export default function SellPart() {
                               {...field} 
                             />
                           </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="quantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-base">Quantity</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            min="1"
+                            placeholder="1" 
+                            className="h-12 text-lg" 
+                            data-testid="input-quantity"
+                            {...field} 
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

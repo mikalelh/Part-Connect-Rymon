@@ -11,6 +11,7 @@ export const parts = pgTable("parts", {
   description: text("description").notNull(),
   price: integer("price").notNull(), // stored in cents
   condition: text("condition").notNull(), // "new", "used", "refurbished"
+  quantity: integer("quantity").notNull().default(1),
   imageUrl: text("image_url").notNull(),
   sellerId: varchar("seller_id").notNull().references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
