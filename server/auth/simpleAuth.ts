@@ -72,7 +72,7 @@ export async function setupAuth(app: Express) {
   app.get("/api/auth/user", (req, res) => {
     const session = req.session as any;
     if (session.isAdmin && session.user) {
-      return res.json(session.user);
+      return res.json({ ...session.user, isAdmin: true });
     }
     return res.status(401).json({ message: "Not authenticated" });
   });

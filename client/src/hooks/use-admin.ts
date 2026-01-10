@@ -19,7 +19,7 @@ export function useAdmin() {
   });
 
   return {
-    isAdmin: data?.isAdmin ?? false,
+    isAdmin: (user as any)?.isAdmin || data?.isAdmin || false,
     isLoading,
   };
 }
