@@ -10,9 +10,9 @@ interface PartCardProps {
 
 export function PartCard({ part }: PartCardProps) {
   // Format price from cents to dollars
-  const formattedPrice = new Intl.NumberFormat("en-US", {
+  const formattedPrice = new Intl.NumberFormat("en-CA", {
     style: "currency",
-    currency: "USD",
+    currency: "CAD",
   }).format(part.price / 100);
 
   return (
