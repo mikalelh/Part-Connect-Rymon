@@ -12,8 +12,13 @@ export function getSession() {
     checkPeriod: 86400000, // prune expired entries every 24h
   });
   
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret && process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be set in production environment");
+  }
+  
   return session({
-    secret: process.env.SESSION_SECRET || "rymon-auto-sales-secret-key-change-in-production",
+    secret: sessionSecret || "dev-session-secret-not-for-production",
     store: sessionStore,
     resave: false,
     saveUninitialized: false,

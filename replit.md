@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a full-stack auto parts marketplace application for Rymon Auto Sales, a Canadian automotive business. The platform allows authenticated users to list auto parts for sale with images, and provides a browsable inventory for all visitors. Built with a React frontend and Express backend, it features Replit Auth for authentication and Google Cloud Storage for image uploads.
+This is a full-stack auto parts marketplace application for Rymon Auto Sales, a Canadian automotive business. The platform allows the admin to list auto parts for sale with images, and provides a browsable inventory for all visitors. Built with a React frontend and Express backend, it features simple password-based admin authentication and AWS S3 for image uploads. Designed to be portable for AWS Lightsail deployment.
 
 ## User Preferences
 
@@ -20,7 +20,7 @@ Preferred communication style: Simple, everyday language.
 - **Build Tool**: Vite
 
 The frontend follows a component-based architecture with:
-- Pages in `client/src/pages/` (Home, PartDetails, SellPart)
+- Pages in `client/src/pages/` (Home, PartDetails, SellPart, Inventory)
 - Reusable components in `client/src/components/`
 - Custom hooks in `client/src/hooks/` for auth, parts data, uploads
 - UI primitives from shadcn/ui in `client/src/components/ui/`
@@ -29,35 +29,35 @@ The frontend follows a component-based architecture with:
 - **Runtime**: Node.js with Express
 - **Language**: TypeScript (ESM modules)
 - **Database ORM**: Drizzle ORM with PostgreSQL
-- **Authentication**: Replit Auth (OpenID Connect)
-- **Session Storage**: PostgreSQL via connect-pg-simple
-- **File Uploads**: Presigned URL pattern with Google Cloud Storage
+- **Authentication**: Simple password-based admin login (portable)
+- **Session Storage**: In-memory store (memorystore) for portability
+- **File Uploads**: Presigned URL pattern with AWS S3
 
 API routes are centralized in `server/routes.ts` with:
 - Type-safe route definitions in `shared/routes.ts`
 - Database storage abstraction in `server/storage.ts`
-- Auth integration in `server/replit_integrations/auth/`
-- Object storage in `server/replit_integrations/object_storage/`
+- Simple auth in `server/auth/simpleAuth.ts`
+- S3 storage in `server/storage/s3Storage.ts`
 
 ### Data Storage
-- **Database**: PostgreSQL (provisioned via Replit)
+- **Database**: PostgreSQL (any provider - Lightsail, RDS, etc.)
 - **Schema**: Defined in `shared/schema.ts` using Drizzle
 - **Tables**:
-  - `users` - User accounts from Replit Auth
-  - `sessions` - Session storage for authentication
+  - `users` - User accounts
+  - `sessions` - Session storage
   - `parts` - Auto parts listings with seller references
 
 ### Authentication Flow
-Uses Replit Auth (OIDC) with:
-- Passport.js strategy for OpenID Connect
-- Session-based authentication stored in PostgreSQL
-- Protected routes via `isAuthenticated` middleware
-- User data synced to database on login
+Simple password-based admin authentication:
+- Single admin password stored in `ADMIN_PASSWORD` environment variable
+- Session-based authentication using in-memory store
+- Protected routes via `isAuthenticated` and `isAdmin` middleware
+- Login dialog modal on frontend
 
 ### File Upload Pattern
-Two-step presigned URL flow:
+Two-step presigned URL flow with AWS S3:
 1. Client requests presigned URL from `/api/uploads/request-url` (sends metadata only)
-2. Client uploads file directly to Google Cloud Storage using the presigned URL
+2. Client uploads file directly to AWS S3 using the presigned URL
 3. Client stores the resulting object URL in the database
 
 ## External Dependencies
@@ -67,21 +67,23 @@ Two-step presigned URL flow:
 - **Drizzle Kit**: Database migrations via `npm run db:push`
 
 ### Authentication
-- **Replit Auth**: OpenID Connect provider at `https://replit.com/oidc`
+- **Simple Password Auth**: Single admin password
 - **Environment Variables Required**:
-  - `SESSION_SECRET` - Session encryption key
-  - `REPL_ID` - Replit deployment identifier (auto-set by Replit)
+  - `ADMIN_PASSWORD` - Admin login password
+  - `SESSION_SECRET` - Session encryption key (required in production)
+  - `ADMIN_EMAIL` - Admin email for display (optional)
 
 ### Storage
-- **Google Cloud Storage**: File/image storage via `@google-cloud/storage`
-- **Replit Sidecar**: Local endpoint at `http://127.0.0.1:1106` for credential management
+- **AWS S3**: File/image storage via `@aws-sdk/client-s3`
 - **Environment Variables**:
-  - `PUBLIC_OBJECT_SEARCH_PATHS` - Paths for public object access
+  - `AWS_ACCESS_KEY_ID` - AWS access key
+  - `AWS_SECRET_ACCESS_KEY` - AWS secret key
+  - `AWS_S3_BUCKET` - S3 bucket name
+  - `AWS_REGION` - AWS region (default: us-east-1)
 
 ### UI Libraries
 - **shadcn/ui**: Comprehensive component library built on Radix UI primitives
 - **Lucide React**: Icon library
-- **Uppy**: File upload widget with AWS S3-compatible presigned URL support
 
 ### Key NPM Packages
 - `@tanstack/react-query` - Server state management
@@ -89,3 +91,20 @@ Two-step presigned URL flow:
 - `zod` - Runtime type validation
 - `wouter` - Client-side routing
 - `framer-motion` - Animations
+- `@aws-sdk/client-s3` - AWS S3 client
+- `@aws-sdk/s3-request-presigner` - S3 presigned URL generation
+- `memorystore` - In-memory session storage
+
+## Deployment
+
+See `DEPLOYMENT.md` for full AWS Lightsail deployment instructions.
+
+### Required Environment Variables for Production
+- `DATABASE_URL` - PostgreSQL connection string
+- `ADMIN_PASSWORD` - Admin login password
+- `SESSION_SECRET` - Session encryption key
+- `AWS_ACCESS_KEY_ID` - AWS access key
+- `AWS_SECRET_ACCESS_KEY` - AWS secret key
+- `AWS_S3_BUCKET` - S3 bucket name
+- `AWS_REGION` - AWS region
+- `NODE_ENV=production`
