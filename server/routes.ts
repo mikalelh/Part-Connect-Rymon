@@ -3,8 +3,8 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
-import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { setupAuth, isAuthenticated, isAdmin } from "./auth/simpleAuth";
+import { registerS3Routes } from "./storage/s3Routes";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 
@@ -12,12 +12,11 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup Auth first
+  // Setup simple password-based auth
   await setupAuth(app);
-  registerAuthRoutes(app);
   
-  // Register object storage routes for image uploads
-  registerObjectStorageRoutes(app);
+  // Register S3 storage routes for image uploads
+  registerS3Routes(app);
 
   // Parts Routes
   app.get(api.parts.list.path, async (req, res) => {
@@ -33,35 +32,11 @@ export async function registerRoutes(
     res.json(part);
   });
 
-  const isAdmin = (req: any, res: any, next: any) => {
-    const user = req.user as any;
-    const adminEmail = process.env.ADMIN_EMAIL;
-    
-    if (!adminEmail) {
-      return next();
-    }
-    
-    const userEmail = user?.claims?.email;
-    if (userEmail && userEmail.toLowerCase() === adminEmail.toLowerCase()) {
-      return next();
-    }
-    
-    return res.status(403).json({ message: 'Only the shop owner can add parts' });
-  };
-
-  app.get('/api/auth/admin-status', isAuthenticated, (req, res) => {
-    const user = req.user as any;
-    const adminEmail = process.env.ADMIN_EMAIL;
-    const userEmail = user?.claims?.email;
-    const isAdminUser = !adminEmail || (userEmail && userEmail.toLowerCase() === adminEmail.toLowerCase());
-    res.json({ isAdmin: isAdminUser });
-  });
-
   app.post(api.parts.create.path, isAuthenticated, isAdmin, async (req, res) => {
     try {
       const input = api.parts.create.input.parse(req.body);
-      const user = req.user as any;
-      const sellerId = user.claims.sub;
+      const session = req.session as any;
+      const sellerId = session.user?.id || "admin";
 
       const part = await storage.createPart({ ...input, sellerId });
       res.status(201).json(part);

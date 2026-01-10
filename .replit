@@ -45,3 +45,4 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "javascript_object_storag
 
 [userenv.shared]
 ADMIN_EMAIL = "hajjarnazih@gmail.com"
+ADMIN_PASSWORD = "rymon2026"

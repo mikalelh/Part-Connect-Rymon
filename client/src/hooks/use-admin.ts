@@ -7,6 +7,15 @@ export function useAdmin() {
   const { data, isLoading } = useQuery<{ isAdmin: boolean }>({
     queryKey: ["/api/auth/admin-status"],
     enabled: !!user,
+    queryFn: async () => {
+      const response = await fetch("/api/auth/admin-status", {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        return { isAdmin: false };
+      }
+      return response.json();
+    },
   });
 
   return {

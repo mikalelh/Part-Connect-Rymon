@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { LoginDialog } from "@/components/LoginDialog";
 import logoUrl from "@assets/Screenshot_2026-01-10_at_2.18.12_PM_1768072695175.png";
 
 export function Navbar() {
@@ -55,17 +56,9 @@ export function Navbar() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full" data-testid="button-user-menu">
-                    {user.profileImageUrl ? (
-                      <img
-                        src={user.profileImageUrl}
-                        alt={user.firstName || "User"}
-                        className="w-8 h-8 rounded-full border border-border"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground font-bold">
-                        {user.firstName?.[0] || <User className="w-4 h-4" />}
-                      </div>
-                    )}
+                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
+                      {user.firstName?.[0] || <User className="w-4 h-4" />}
+                    </div>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
@@ -77,9 +70,7 @@ export function Navbar() {
               </DropdownMenu>
             </div>
           ) : (
-            <Button asChild variant="default" className="font-semibold shadow-md" data-testid="button-login">
-              <a href="/api/login">Login</a>
-            </Button>
+            <LoginDialog />
           )}
         </div>
       </div>
