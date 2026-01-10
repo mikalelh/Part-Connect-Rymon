@@ -1,66 +1,48 @@
 # Rymon Auto Sales - AWS Lightsail Deployment Guide
 
-This guide explains how to deploy the Rymon Auto Sales inventory website to AWS Lightsail.
+This guide explains how to deploy the Rymon Auto Sales inventory website to AWS Lightsail. The app is fully portable with SQLite database and local file storage - no external services required.
+
+## Features
+
+- **SQLite Database** - Stores all data locally in a single file
+- **Local File Uploads** - Images stored on the server's disk
+- **Simple Admin Login** - Password-based authentication
+- **No External Dependencies** - Works offline, no AWS/cloud services needed
 
 ## Prerequisites
 
-1. AWS Account with Lightsail access
-2. AWS S3 bucket for image storage
-3. PostgreSQL database (can use Lightsail Database or RDS)
+1. AWS Lightsail instance (or any Linux server)
+2. Node.js 20+
 
 ## Environment Variables
 
-Set these environment variables in your Lightsail instance:
+Set these environment variables on your server:
 
 ### Required Variables
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:password@host:5432/database` |
 | `ADMIN_PASSWORD` | Password for admin login | `your-secure-password` |
 | `SESSION_SECRET` | Secret for session encryption (32+ characters) | `a-long-random-string-at-least-32-chars` |
-| `AWS_ACCESS_KEY_ID` | AWS access key for S3 | `AKIAIOSFODNN7EXAMPLE` |
-| `AWS_SECRET_ACCESS_KEY` | AWS secret key for S3 | `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` |
-| `AWS_S3_BUCKET` | S3 bucket name for images | `rymon-auto-sales-images` |
-| `AWS_REGION` | AWS region for S3 | `us-east-1` |
+| `NODE_ENV` | Set to production | `production` |
 
 ### Optional Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `ADMIN_EMAIL` | Admin email (for display) | `admin@rymonautosales.com` |
-| `NODE_ENV` | Environment mode | `production` |
+| `DATA_DIR` | Directory for database and uploads | `./data` |
+| `UPLOAD_DIR` | Directory for uploaded images | `./data/uploads` |
 | `PORT` | Server port | `5000` |
 
-## AWS S3 Setup
+## Data Storage
 
-1. Create an S3 bucket in AWS Console
-2. Enable CORS on the bucket with this configuration:
+All data is stored locally:
 
-```json
-[
-  {
-    "AllowedHeaders": ["*"],
-    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
-    "AllowedOrigins": ["*"],
-    "ExposeHeaders": ["ETag"]
-  }
-]
-```
+- **Database**: `./data/rymon.db` (SQLite file)
+- **Uploaded Images**: `./data/uploads/` directory
 
-3. Create an IAM user with S3 access and get the access keys
-
-## PostgreSQL Setup
-
-### Option A: Lightsail Database
-1. Create a PostgreSQL database in Lightsail
-2. Get the connection details from the Lightsail console
-3. Format the DATABASE_URL: `postgresql://username:password@endpoint:port/dbname`
-
-### Option B: AWS RDS
-1. Create an RDS PostgreSQL instance
-2. Configure security groups to allow access from Lightsail
-3. Use the RDS endpoint in DATABASE_URL
+Make sure to **back up the `data` directory** regularly!
 
 ## Deployment Steps
 
@@ -88,25 +70,25 @@ npm install
 ### 3. Set Environment Variables
 ```bash
 # Create .env file or set in system
-export DATABASE_URL="postgresql://..."
 export ADMIN_PASSWORD="your-secure-password"
 export SESSION_SECRET="your-32-char-secret"
-export AWS_ACCESS_KEY_ID="..."
-export AWS_SECRET_ACCESS_KEY="..."
-export AWS_S3_BUCKET="your-bucket-name"
-export AWS_REGION="us-east-1"
 export NODE_ENV="production"
 ```
 
-### 4. Run Database Migrations
-```bash
-npm run db:push
+Or create a `.env` file:
+```
+ADMIN_PASSWORD=your-secure-password
+SESSION_SECRET=your-32-char-secret
+NODE_ENV=production
 ```
 
-### 5. Build and Start
+### 4. Build and Start
 ```bash
 # Build the application
 npm run build
+
+# Create data directory
+mkdir -p data/uploads
 
 # Start with PM2 (recommended for production)
 npm install -g pm2
@@ -115,9 +97,31 @@ pm2 save
 pm2 startup
 ```
 
-### 6. Configure Networking
+### 5. Configure Networking
 - Open port 5000 in Lightsail networking settings
-- Or set up a load balancer/nginx proxy for port 80/443
+- Or set up nginx proxy for port 80/443
+
+## Nginx Configuration (Optional)
+
+If you want to serve on port 80/443:
+
+```nginx
+server {
+    listen 80;
+    server_name yourdomain.com;
+
+    location / {
+        proxy_pass http://localhost:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+    
+    client_max_body_size 10M;
+}
+```
 
 ## Admin Access
 
@@ -127,27 +131,41 @@ Once deployed:
 3. Enter the password you set in `ADMIN_PASSWORD`
 4. You can now add, edit, and manage inventory
 
-## Image URL Handling
+## Backups
 
-When images are uploaded to S3, the app stores a path like `/objects/uploads/{uuid}` in the database. The server proxies these requests to S3, so images are served through your app's domain.
+Important files to back up:
+- `data/rymon.db` - The entire database
+- `data/uploads/` - All uploaded images
 
-This means:
-- Database stores: `/objects/uploads/abc123`
-- Browser requests: `https://your-domain.com/objects/uploads/abc123`
-- Server fetches from S3 and returns the image
-
-This approach keeps URLs portable and doesn't expose your S3 bucket directly.
+```bash
+# Create a backup
+tar -czvf backup-$(date +%Y%m%d).tar.gz data/
+```
 
 ## Troubleshooting
 
 ### "Admin password not configured"
 Set the `ADMIN_PASSWORD` environment variable.
 
-### "Failed to generate upload URL"
-Check your AWS credentials and S3 bucket configuration.
+### "Session secret required in production"
+Set the `SESSION_SECRET` environment variable.
 
-### Database connection errors
-Verify `DATABASE_URL` is correct and the database is accessible from Lightsail.
+### Images not loading
+Check that the `data/uploads` directory exists and has proper permissions:
+```bash
+mkdir -p data/uploads
+chmod 755 data/uploads
+```
 
-### Session issues
-Ensure `SESSION_SECRET` is set in production.
+### Database errors
+The SQLite database is created automatically on first run in `data/rymon.db`.
+
+## Moving to a New Server
+
+To migrate to a new server:
+1. Copy the entire `data/` directory to the new server
+2. Install dependencies on the new server
+3. Set environment variables
+4. Start the application
+
+All data will be preserved!

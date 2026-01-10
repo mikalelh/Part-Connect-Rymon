@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a full-stack auto parts marketplace application for Rymon Auto Sales, a Canadian automotive business. The platform allows the admin to list auto parts for sale with images, and provides a browsable inventory for all visitors. Built with a React frontend and Express backend, it features simple password-based admin authentication and AWS S3 for image uploads. Designed to be portable for AWS Lightsail deployment.
+This is a full-stack auto parts marketplace application for Rymon Auto Sales, a Canadian automotive business. The platform allows the admin to list auto parts for sale with images, and provides a browsable inventory for all visitors. Built with a React frontend and Express backend, it features simple password-based admin authentication, SQLite database, and local file uploads. Designed to be fully portable for AWS Lightsail or any other server deployment with no external dependencies.
 
 ## User Preferences
 
@@ -28,24 +28,25 @@ The frontend follows a component-based architecture with:
 ### Backend Architecture
 - **Runtime**: Node.js with Express
 - **Language**: TypeScript (ESM modules)
-- **Database ORM**: Drizzle ORM with PostgreSQL
-- **Authentication**: Simple password-based admin login (portable)
-- **Session Storage**: In-memory store (memorystore) for portability
-- **File Uploads**: Presigned URL pattern with AWS S3
+- **Database**: SQLite via better-sqlite3
+- **ORM**: Drizzle ORM
+- **Authentication**: Simple password-based admin login
+- **Session Storage**: In-memory store (memorystore)
+- **File Uploads**: Local disk storage via multer
 
 API routes are centralized in `server/routes.ts` with:
 - Type-safe route definitions in `shared/routes.ts`
 - Database storage abstraction in `server/storage.ts`
 - Simple auth in `server/auth/simpleAuth.ts`
-- S3 storage in `server/storage/s3Storage.ts`
+- Local uploads in `server/storage/localUpload.ts`
 
 ### Data Storage
-- **Database**: PostgreSQL (any provider - Lightsail, RDS, etc.)
+- **Database**: SQLite stored in `./data/rymon.db`
 - **Schema**: Defined in `shared/schema.ts` using Drizzle
 - **Tables**:
   - `users` - User accounts
-  - `sessions` - Session storage
   - `parts` - Auto parts listings with seller references
+- **Uploads**: Stored in `./data/uploads/`
 
 ### Authentication Flow
 Simple password-based admin authentication:
@@ -55,16 +56,17 @@ Simple password-based admin authentication:
 - Login dialog modal on frontend
 
 ### File Upload Pattern
-Two-step presigned URL flow with AWS S3:
-1. Client requests presigned URL from `/api/uploads/request-url` (sends metadata only)
-2. Client uploads file directly to AWS S3 using the presigned URL
-3. Client stores the resulting object URL in the database
+Direct multipart upload flow:
+1. Client sends file via FormData to `/api/uploads`
+2. Server saves file to `./data/uploads/` with UUID filename
+3. Server returns URL path `/uploads/{filename}`
+4. Client stores the URL in the database
 
 ## External Dependencies
 
 ### Database
-- **PostgreSQL**: Primary data store, connection via `DATABASE_URL` environment variable
-- **Drizzle Kit**: Database migrations via `npm run db:push`
+- **SQLite**: Local file-based database, no external server needed
+- **Location**: `./data/rymon.db`
 
 ### Authentication
 - **Simple Password Auth**: Single admin password
@@ -74,12 +76,8 @@ Two-step presigned URL flow with AWS S3:
   - `ADMIN_EMAIL` - Admin email for display (optional)
 
 ### Storage
-- **AWS S3**: File/image storage via `@aws-sdk/client-s3`
-- **Environment Variables**:
-  - `AWS_ACCESS_KEY_ID` - AWS access key
-  - `AWS_SECRET_ACCESS_KEY` - AWS secret key
-  - `AWS_S3_BUCKET` - S3 bucket name
-  - `AWS_REGION` - AWS region (default: us-east-1)
+- **Local Disk**: Images stored in `./data/uploads/`
+- **No cloud services required**
 
 ### UI Libraries
 - **shadcn/ui**: Comprehensive component library built on Radix UI primitives
@@ -87,12 +85,12 @@ Two-step presigned URL flow with AWS S3:
 
 ### Key NPM Packages
 - `@tanstack/react-query` - Server state management
-- `drizzle-orm` / `drizzle-zod` - Database ORM and schema validation
+- `drizzle-orm` - Database ORM
+- `better-sqlite3` - SQLite driver
 - `zod` - Runtime type validation
 - `wouter` - Client-side routing
 - `framer-motion` - Animations
-- `@aws-sdk/client-s3` - AWS S3 client
-- `@aws-sdk/s3-request-presigner` - S3 presigned URL generation
+- `multer` - File upload handling
 - `memorystore` - In-memory session storage
 
 ## Deployment
@@ -100,11 +98,11 @@ Two-step presigned URL flow with AWS S3:
 See `DEPLOYMENT.md` for full AWS Lightsail deployment instructions.
 
 ### Required Environment Variables for Production
-- `DATABASE_URL` - PostgreSQL connection string
 - `ADMIN_PASSWORD` - Admin login password
 - `SESSION_SECRET` - Session encryption key
-- `AWS_ACCESS_KEY_ID` - AWS access key
-- `AWS_SECRET_ACCESS_KEY` - AWS secret key
-- `AWS_S3_BUCKET` - S3 bucket name
-- `AWS_REGION` - AWS region
 - `NODE_ENV=production`
+
+### Optional Environment Variables
+- `ADMIN_EMAIL` - Admin email for display
+- `DATA_DIR` - Directory for database (default: ./data)
+- `UPLOAD_DIR` - Directory for uploads (default: ./data/uploads)

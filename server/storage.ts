@@ -11,21 +11,21 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getParts(): Promise<Part[]> {
-    return await db.select().from(parts).orderBy(desc(parts.createdAt));
+    return db.select().from(parts).orderBy(desc(parts.createdAt)).all();
   }
 
   async getPart(id: number): Promise<Part | undefined> {
-    const [part] = await db.select().from(parts).where(eq(parts.id, id));
-    return part;
+    const results = db.select().from(parts).where(eq(parts.id, id)).all();
+    return results[0];
   }
 
   async createPart(insertPart: InsertPartWithSeller): Promise<Part> {
-    const [part] = await db.insert(parts).values(insertPart).returning();
-    return part;
+    const result = db.insert(parts).values(insertPart).returning().get();
+    return result;
   }
 
   async getUserParts(userId: string): Promise<Part[]> {
-    return await db.select().from(parts).where(eq(parts.sellerId, userId)).orderBy(desc(parts.createdAt));
+    return db.select().from(parts).where(eq(parts.sellerId, userId)).orderBy(desc(parts.createdAt)).all();
   }
 }
 

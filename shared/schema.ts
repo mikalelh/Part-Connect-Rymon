@@ -1,20 +1,28 @@
-export * from "./models/auth";
-import { pgTable, text, serial, integer, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { users } from "./models/auth";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
-export const parts = pgTable("parts", {
-  id: serial("id").primaryKey(),
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  email: text("email").unique(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+});
+
+export const parts = sqliteTable("parts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  price: integer("price").notNull(), // stored in cents
-  condition: text("condition").notNull(), // "new", "used", "refurbished"
+  price: integer("price").notNull(),
+  condition: text("condition").notNull(),
   quantity: integer("quantity").notNull().default(1),
   imageUrl: text("image_url").notNull(),
-  sellerId: varchar("seller_id").notNull().references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
+  sellerId: text("seller_id").notNull().references(() => users.id),
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
 export const partsRelations = relations(parts, ({ one }) => ({
@@ -42,3 +50,5 @@ export const insertPartWithSellerSchema = createInsertSchema(parts).omit({
 export type Part = typeof parts.$inferSelect;
 export type InsertPart = z.infer<typeof insertPartSchema>;
 export type InsertPartWithSeller = z.infer<typeof insertPartWithSellerSchema>;
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;

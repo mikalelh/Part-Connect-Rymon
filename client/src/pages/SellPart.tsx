@@ -94,29 +94,19 @@ export default function SellPart() {
     setIsUploading(true);
     
     try {
-      const response = await fetch("/api/uploads/request-url", {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/uploads", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: file.name,
-          size: file.size,
-          contentType: file.type,
-        }),
+        body: formData,
       });
 
       if (!response.ok) {
-        throw new Error("Failed to get upload URL");
+        throw new Error("Failed to upload image");
       }
 
-      const { uploadURL, objectPath } = await response.json();
-
-      await fetch(uploadURL, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
-
-      const imageUrl = objectPath;
+      const { imageUrl } = await response.json();
       setUploadedImageUrl(imageUrl);
       form.setValue("imageUrl", imageUrl);
       

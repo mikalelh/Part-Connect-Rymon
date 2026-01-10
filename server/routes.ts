@@ -4,19 +4,22 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { setupAuth, isAuthenticated, isAdmin } from "./auth/simpleAuth";
-import { registerS3Routes } from "./storage/s3Routes";
-import { db } from "./db";
+import { registerUploadRoutes } from "./storage/localRoutes";
+import { db, initializeDatabase } from "./db";
 import * as schema from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Initialize SQLite database
+  initializeDatabase();
+  
   // Setup simple password-based auth
   await setupAuth(app);
   
-  // Register S3 storage routes for image uploads
-  registerS3Routes(app);
+  // Register local upload routes
+  registerUploadRoutes(app);
 
   // Parts Routes
   app.get(api.parts.list.path, async (req, res) => {
@@ -52,31 +55,31 @@ export async function registerRoutes(
   });
 
   // Seed Data
-  const existingUsers = await db.select().from(schema.users).limit(1);
+  const existingUsers = db.select().from(schema.users).limit(1).all();
   if (existingUsers.length === 0) {
-    const [user] = await db.insert(schema.users).values({
+    db.insert(schema.users).values({
       id: 'seed-user',
       email: 'demo@example.com',
       firstName: 'Demo',
       lastName: 'Seller',
-    }).returning();
+    }).run();
 
     await storage.createPart({
       title: 'Brake Pads for 2020 Honda Civic',
       description: 'Brand new ceramic brake pads. Never opened.',
-      price: 4500, // $45.00
+      price: 4500,
       condition: 'new',
       imageUrl: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?q=80&w=2864&auto=format&fit=crop',
-      sellerId: user.id
+      sellerId: 'seed-user'
     });
     
     await storage.createPart({
       title: 'Headlight Assembly - Ford F-150',
       description: 'Passenger side headlight. Good condition, minor scratch.',
-      price: 12000, // $120.00
+      price: 12000,
       condition: 'used',
       imageUrl: 'https://images.unsplash.com/photo-1489824904134-891ab64532f1?q=80&w=2831&auto=format&fit=crop',
-      sellerId: user.id
+      sellerId: 'seed-user'
     });
     console.log('Seeded database with demo data');
   }
