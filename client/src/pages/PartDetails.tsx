@@ -1,6 +1,6 @@
 import { usePart } from "@/hooks/use-parts";
 import { Navbar } from "@/components/Navbar";
-import { Loader2, ArrowLeft, ShieldCheck, Truck, Tag } from "lucide-react";
+import { Loader2, ArrowLeft, Phone, MapPin, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -28,18 +28,18 @@ export default function PartDetails() {
         <Navbar />
         <div className="flex-grow flex flex-col items-center justify-center p-4 text-center">
           <h1 className="text-4xl font-display font-bold text-foreground mb-4">404</h1>
-          <p className="text-xl text-muted-foreground mb-8">Part not found or deleted.</p>
+          <p className="text-xl text-muted-foreground mb-8">Part not found or no longer available.</p>
           <Link href="/">
-            <Button>Return Home</Button>
+            <Button data-testid="button-return-home">Return to Inventory</Button>
           </Link>
         </div>
       </div>
     );
   }
 
-  const formattedPrice = new Intl.NumberFormat("en-US", {
+  const formattedPrice = new Intl.NumberFormat("en-CA", {
     style: "currency",
-    currency: "USD",
+    currency: "CAD",
   }).format(part.price / 100);
 
   return (
@@ -48,9 +48,9 @@ export default function PartDetails() {
       
       <main className="container mx-auto px-4 py-8 flex-grow">
         <Link href="/">
-          <Button variant="ghost" className="mb-6 pl-0 hover:bg-transparent hover:text-primary transition-colors">
+          <Button variant="ghost" className="mb-6 pl-0 hover:bg-transparent hover:text-primary transition-colors" data-testid="button-back">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to listings
+            Back to inventory
           </Button>
         </Link>
 
@@ -67,38 +67,22 @@ export default function PartDetails() {
                 }}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Card className="p-4 flex items-center gap-3 bg-card/50">
-                <ShieldCheck className="w-8 h-8 text-primary" />
-                <div>
-                  <p className="font-semibold text-sm">Verified Seller</p>
-                  <p className="text-xs text-muted-foreground">Identity checked</p>
-                </div>
-              </Card>
-              <Card className="p-4 flex items-center gap-3 bg-card/50">
-                <Truck className="w-8 h-8 text-primary" />
-                <div>
-                  <p className="font-semibold text-sm">Fast Shipping</p>
-                  <p className="text-xs text-muted-foreground">Ships in 24h</p>
-                </div>
-              </Card>
-            </div>
           </div>
 
           {/* Details Section */}
-          <div className="space-y-8">
+          <div className="space-y-6">
             <div>
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center gap-3 mb-4 flex-wrap">
                 <Badge variant={part.condition === "new" ? "default" : "secondary"} className="text-sm px-3 py-1 capitalize">
                   {part.condition}
                 </Badge>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
                   <Tag className="w-3 h-3" />
-                  ID: #{part.id}
+                  Stock #: {part.id}
                 </span>
               </div>
               
-              <h1 className="text-4xl font-display font-bold text-foreground leading-tight mb-2">
+              <h1 className="text-3xl sm:text-4xl font-display font-bold text-foreground leading-tight mb-2">
                 {part.title}
               </h1>
               <p className="text-3xl font-bold text-primary mb-6">
@@ -113,17 +97,56 @@ export default function PartDetails() {
               </p>
             </div>
 
-            <div className="pt-8 border-t border-border">
-              <Button size="lg" className="w-full text-lg font-semibold h-14 shadow-lg shadow-primary/25 hover:shadow-primary/40 hover:-translate-y-1 transition-all">
-                Contact Seller
-              </Button>
-              <p className="text-center text-xs text-muted-foreground mt-4">
-                Secure transaction handled through TurboParts Marketplace
+            {/* Contact Card */}
+            <Card className="p-6 bg-primary/5 border-primary/20">
+              <h3 className="text-lg font-display font-bold mb-4">Interested in this part?</h3>
+              <p className="text-muted-foreground mb-6">
+                Give us a call or visit our shop to check it out in person. We're happy to answer any questions!
               </p>
-            </div>
+              
+              <div className="space-y-3">
+                <Button 
+                  size="lg" 
+                  className="w-full text-lg font-semibold h-14 shadow-lg shadow-primary/25"
+                  asChild
+                  data-testid="button-call-seller"
+                >
+                  <a href="tel:519-694-9773">
+                    <Phone className="w-5 h-5 mr-2" />
+                    Call 519-694-9773
+                  </a>
+                </Button>
+                
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  className="w-full text-lg font-semibold h-14"
+                  asChild
+                  data-testid="button-get-directions"
+                >
+                  <a href="https://maps.google.com/?q=22446+Pioneer+Unit+A+Rodney+ON+N0L+2C0" target="_blank" rel="noopener noreferrer">
+                    <MapPin className="w-5 h-5 mr-2" />
+                    Get Directions
+                  </a>
+                </Button>
+              </div>
+              
+              <p className="text-center text-sm text-muted-foreground mt-4">
+                22446 Pioneer Unit A, Rodney, ON N0L 2C0
+              </p>
+            </Card>
           </div>
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="bg-muted border-t border-border mt-auto py-8">
+        <div className="container mx-auto px-4 text-center text-muted-foreground">
+          <p className="font-display font-bold text-foreground text-lg mb-2">Rymon Auto Sales</p>
+          <p className="text-sm">Quality Used Auto Parts - Rodney, Ontario</p>
+          <p className="text-sm mt-2">© {new Date().getFullYear()} Rymon Auto Sales. All rights reserved.</p>
+        </div>
+      </footer>
     </div>
   );
 }

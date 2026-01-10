@@ -206,9 +206,9 @@ export default function SellPart() {
       <main className="container mx-auto px-4 py-12 flex-grow max-w-2xl">
         <Card className="border-border shadow-xl">
           <CardHeader className="space-y-2 border-b border-border/50 pb-6">
-            <CardTitle className="text-3xl font-display font-bold">Sell a Part</CardTitle>
+            <CardTitle className="text-3xl font-display font-bold">Add Part to Inventory</CardTitle>
             <CardDescription className="text-lg">
-              List your car part on the marketplace. Be descriptive to sell faster.
+              Add a new part to Rymon Auto Sales inventory. Include clear photos and descriptions.
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-8">
